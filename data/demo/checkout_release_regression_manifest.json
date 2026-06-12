@@ -1,0 +1,55 @@
+{
+  "dataset": "Checkout Release Regression",
+  "story": "checkout-api@3.19.0 introduced serializer, locale, and identity mapping regressions while a retry-policy change replayed messages.",
+  "source": "synthetic Stripe-style checkout events",
+  "safe_for_demo": true,
+  "contains_real_customer_data": false,
+  "records": 5000,
+  "failed_records": 2030,
+  "violations": {
+    "payment_provider_id": {
+      "issue": "missing_required_field",
+      "records": 420,
+      "rate_percent": 8.4,
+      "severity": "High"
+    },
+    "customer_id": {
+      "issue": "missing_required_field",
+      "records": 180,
+      "rate_percent": 3.6,
+      "severity": "High"
+    },
+    "amount": {
+      "issue": "type_drift",
+      "records": 900,
+      "rate_percent": 18.0,
+      "severity": "High"
+    },
+    "currency": {
+      "issue": "format_drift",
+      "records": 550,
+      "rate_percent": 11.0,
+      "severity": "Medium"
+    },
+    "event_id": {
+      "issue": "duplicate_spike",
+      "records": 250,
+      "rate_percent": 5.0,
+      "severity": "Medium"
+    }
+  },
+  "expected_agent_outcome": {
+    "auto_repaired_records": 1450,
+    "released_records": 4170,
+    "quarantined_records": 580,
+    "deduplicated_records": 250,
+    "cast_values": 900,
+    "normalized_values": 500,
+    "released_contract_status": "PASSED",
+    "remaining_issues": 0
+  },
+  "files": {
+    "jsonl": "checkout_release_regression.jsonl",
+    "csv": "checkout_release_regression.csv"
+  }
+}

@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PipelineGuard catches silent data contract drift before bad data reaches production.">
+  <title>PipelineGuard | AI Data Reliability Control Plane</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">
+        <svg viewBox="0 0 28 28" aria-hidden="true">
+          <path d="M5 7.5h7.2l3.1 4.1H23M5 20.5h7.2l3.1-4.1H23"/>
+          <circle cx="5" cy="7.5" r="2.2"/><circle cx="5" cy="20.5" r="2.2"/>
+          <circle cx="23" cy="11.6" r="2.2"/><circle cx="23" cy="16.4" r="2.2"/>
+        </svg>
+      </span>
+      <span>PipelineGuard</span>
+    </a>
+    <div class="topbar-right">
+      <span class="live-dot"><i></i> Agent online</span>
+      <a href="/docs" class="docs-link">API docs <span>↗</span></a>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="app-sidebar">
+      <nav>
+        <button class="nav-item active" data-target-view="ingest"><span>01</span>Ingest</button>
+        <button class="nav-item" data-target-view="execution"><span>02</span>Execution</button>
+        <button class="nav-item" data-target-view="jobs"><span>03</span>Render jobs</button>
+        <button class="nav-item" data-target-view="integrations"><span>04</span>Integrations</button>
+      </nav>
+      <div class="sidebar-runtime">
+        <span>Runtime</span>
+        <strong><i></i> Control plane online</strong>
+        <small>Web + worker + cron</small>
+      </div>
+    </aside>
+
+    <main>
+    <section class="hero app-view active" data-view="ingest">
+      <div class="eyebrow"><span></span> AI data reliability control plane</div>
+      <h1>Stop corrupted data<br><em>before production sees it.</em></h1>
+      <p>PipelineGuard detects silent pipeline failures, safely repairs fixable records, quarantines unsafe data, maps downstream impact, and creates engineering fixes before corrupted data reaches production systems.</p>
+      <div class="capability-row">
+        <span>Data contracts</span><span>Quality checks</span><span>Anomaly detection</span>
+        <span>Safe repair</span><span>Quarantine</span><span>Impact analysis</span>
+      </div>
+    </section>
+
+    <section class="control-panel app-view active" data-view="ingest">
+      <div class="control-copy">
+        <span class="section-number">01</span>
+        <div>
+          <h2>Ingest a real payment batch</h2>
+          <p>Upload JSON, NDJSON, CSV, or a Stripe event export. Original payloads are retained in ClickHouse.</p>
+        </div>
+      </div>
+      <div class="real-ingest">
+        <select id="sourceFormat" aria-label="Source format">
+          <option value="auto">Auto-detect format</option>
+          <option value="stripe">Stripe events</option>
+          <option value="generic">Generic payment events</option>
+        </select>
+        <input id="batchFile" type="file" accept=".json,.jsonl,.ndjson,.csv,application/json,text/csv" hidden>
+        <button class="button button-primary" id="uploadButton">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M5 20h14"/></svg>
+          Upload real batch
+        </button>
+        <button class="button button-primary" id="scanButton" disabled>
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          Run control plane
+        </button>
+      </div>
+      <div class="webhook-strip">
+        <div>
+          <span>Live webhook</span>
+          <code>POST /api/webhooks/stripe</code>
+        </div>
+        <small>Point a Stripe test webhook or send exported event JSON directly.</small>
+      </div>
+      <details class="demo-fallback">
+        <summary>Rehearsal data fallback</summary>
+        <div class="actions">
+          <button class="button button-secondary" id="goodButton">
+          <svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
+            Generate healthy rehearsal
+          </button>
+          <button class="button button-danger" id="badButton">
+            <svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01"/><path d="M10.3 4.6 2.9 17.5A2 2 0 0 0 4.6 20h14.8a2 2 0 0 0 1.7-2.5L13.7 4.6a2 2 0 0 0-3.4 0Z"/></svg>
+            Generate drift rehearsal
+          </button>
+        </div>
+      </details>
+      <div class="activity" id="activity">
+        <span class="activity-icon">i</span>
+        <span>Upload a source batch to begin.</span>
+      </div>
+    </section>
+
+    <section class="workflow-section app-view" data-view="execution">
+      <div class="section-heading">
+        <div>
+          <span class="section-number">02</span>
+          <h2>Live execution graph</h2>
+        </div>
+        <span class="workflow-state" id="workflowState"><i></i> Waiting for batch</span>
+      </div>
+
+      <div class="workflow-shell">
+        <div class="workflow-track">
+          <article class="workflow-node" data-stage="ingest" tabindex="0">
+            <span class="node-index">01</span>
+            <div class="node-icon">IN</div>
+            <strong>Ingest batch</strong>
+            <small>File / webhook / Airbyte</small>
+            <em>Waiting</em>
+          </article>
+          <span class="workflow-link"></span>
+          <article class="workflow-node" data-stage="store" tabindex="0">
+            <span class="node-index">02</span>
+            <div class="node-icon clickhouse-node">CH</div>
+            <strong>Store events</strong>
+            <small>ClickHouse</small>
+            <em>Waiting</em>
+          </article>
+          <span class="workflow-link"></span>
+          <article class="workflow-node" data-stage="scan" tabindex="0">
+            <span class="node-index">03</span>
+            <div class="node-icon">✓</div>
+            <strong>Contract scan</strong>
+            <small>Deterministic rules</small>
+            <em>Waiting</em>
+          </article>
+          <span class="workflow-link"></span>
+          <article class="workflow-node" data-stage="reason" tabindex="0">
+            <span class="node-index">04</span>
+            <div class="node-icon claude-node">AI</div>
+            <strong>Map impact</strong>
+            <small>Claude</small>
+            <em>Waiting</em>
+          </article>
+          <span class="workflow-link"></span>
+          <article class="workflow-node" data-stage="policy" tabindex="0">
+            <span class="node-index">05</span>
+            <div class="node-icon">P</div>
+            <strong>Gate repairs</strong>
+            <small>Safety policy</small>
+            <em>Waiting</em>
+          </article>
+          <span class="workflow-link"></span>
+          <article class="workflow-node" data-stage="repair" tabindex="0">
+            <span class="node-index">06</span>
+            <div class="node-icon">R</div>
+            <strong>Repair + isolate</strong>
+            <small>Release / quarantine</small>
+            <em>Waiting</em>
+          </article>
+          <span class="workflow-link"></span>
+          <article class="workflow-node" data-stage="verify" tabindex="0">
+            <span class="node-index">07</span>
+            <div class="node-icon">↻</div>
+            <strong>Verify output</strong>
+            <small>Contract rescan</small>
+            <em>Waiting</em>
+          </article>
+          <span class="workflow-link"></span>
+          <article class="workflow-node" data-stage="action" tabindex="0">
+            <span class="node-index">08</span>
+            <div class="node-icon github-node">GH</div>
+            <strong>Open issue</strong>
+            <small>Composio + GitHub</small>
+            <em>Waiting</em>
+          </article>
+        </div>
+
+        <div class="stage-detail" id="stageDetail">
+          <div class="stage-detail-heading">
+            <span id="stageDetailNumber">01</span>
+            <div>
+              <small>Selected execution stage</small>
+              <h3 id="stageDetailTitle">Ingest batch</h3>
+            </div>
+            <strong id="stageDetailStatus">Waiting</strong>
+          </div>
+          <p id="stageDetailDescription">Accepts file uploads, Stripe webhooks, or Airbyte-synced payment records while preserving the original payload.</p>
+          <div class="stage-detail-grid">
+            <div><span>Input</span><code id="stageDetailInput">No batch selected</code></div>
+            <div><span>System</span><code id="stageDetailSystem">FastAPI ingestion adapter</code></div>
+            <div><span>Output</span><code id="stageDetailOutput">Canonical payment events</code></div>
+          </div>
+        </div>
+
+        <aside class="event-console">
+          <div class="console-header">
+            <span><i></i> Control-plane events</span>
+            <button id="clearLogButton" type="button">Clear</button>
+          </div>
+          <div class="console-body" id="eventLog">
+            <p><time>--:--:--</time><span>PipelineGuard is ready. Inject a batch to begin.</span></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="results hidden app-view" data-view="execution" id="results">
+      <div class="section-heading">
+        <div>
+          <span class="section-number">03</span>
+          <h2>Contract verdict</h2>
+        </div>
+        <span class="timestamp" id="timestamp"></span>
+      </div>
+
+      <div class="verdict-grid">
+        <article class="verdict-card" id="verdictCard">
+          <div class="verdict-top">
+            <span class="pipeline-label">payments-events</span>
+            <span class="status-pill" id="statusPill">Scanning</span>
+          </div>
+          <div class="verdict-main">
+            <div class="shield" id="shield">
+              <svg viewBox="0 0 56 64"><path d="M28 3 51 12v17c0 15-9.7 26-23 32C14.7 55 5 44 5 29V12L28 3Z"/><path class="shield-symbol" d="M28 18v15m0 8h.01"/></svg>
+            </div>
+            <div>
+              <span class="micro-label">Contract status</span>
+              <h3 id="verdictStatus">FAILED</h3>
+              <p id="verdictSummary">Data drift requires immediate attention.</p>
+            </div>
+          </div>
+          <div class="risk-row">
+            <span>Risk assessment</span>
+            <strong id="risk">High</strong>
+          </div>
+        </article>
+
+        <div class="metric-grid">
+          <article class="metric">
+            <span>Records scanned</span>
+            <strong id="recordsScanned">0</strong>
+            <small>Current batch</small>
+          </article>
+          <article class="metric">
+            <span>Failed records</span>
+            <strong id="failedRecords">0</strong>
+            <small id="failureRate">0% failure rate</small>
+          </article>
+          <article class="metric">
+            <span>Contract issues</span>
+            <strong id="issueCount">0</strong>
+            <small>Across 6 checks</small>
+          </article>
+          <article class="metric">
+            <span>Agent mode</span>
+            <strong class="metric-word" id="agentMode">Rules</strong>
+            <small>Grounded analysis</small>
+          </article>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <article class="panel issues-panel">
+          <div class="panel-header">
+            <div>
+              <span class="micro-label">Deterministic evidence</span>
+              <h3>Detected drift</h3>
+            </div>
+            <span class="count-badge" id="countBadge">0 issues</span>
+          </div>
+          <div class="issue-list" id="issueList"></div>
+        </article>
+
+        <article class="panel analysis-panel">
+          <div class="panel-header">
+            <div>
+              <span class="micro-label">Agent investigation</span>
+              <h3>Downstream impact</h3>
+            </div>
+            <span class="spark">✦</span>
+          </div>
+          <p class="analysis-summary" id="analysisSummary"></p>
+          <div class="impact-box">
+            <span>Why this matters</span>
+            <p id="impactText"></p>
+          </div>
+          <div class="fix-box">
+            <span>Suggested fix</span>
+            <p id="fixText"></p>
+          </div>
+          <button class="button button-primary issue-button" id="issueButton">
+            <svg viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3.3-.4 6.8-1.6 6.8-7A5.4 5.4 0 0 0 19.4 4 5 5 0 0 0 19.3.5S18.2.1 15 1.8a13.4 13.4 0 0 0-7 0C4.8.1 3.7.5 3.7.5A5 5 0 0 0 3.6 4a5.4 5.4 0 0 0-1.4 3.7c0 5.3 3.5 6.5 6.8 7A4.8 4.8 0 0 0 8 18v4"/><path d="M8 19c-3 .9-3-1.5-4.2-2"/></svg>
+            Create engineering issue
+          </button>
+          <p class="issue-result" id="issueResult"></p>
+        </article>
+      </div>
+
+      <div class="repair-grid" id="repairGrid">
+        <article class="panel repair-plan-panel">
+          <div class="panel-header">
+            <div>
+              <span class="micro-label">Bounded agent actions</span>
+              <h3>Repair plan</h3>
+            </div>
+            <span class="count-badge" id="repairCount">0 actions</span>
+          </div>
+          <p class="repair-summary" id="repairSummary"></p>
+          <div class="decision-list" id="decisionList"></div>
+          <button class="button button-primary repair-button" id="repairButton">
+            <svg viewBox="0 0 24 24"><path d="m14.7 6.3 3 3M4 20l3.5-.7L19 7.8a2.1 2.1 0 0 0-3-3L4.7 16.3 4 20Z"/><path d="m12 9 3 3"/></svg>
+            Apply guarded repairs
+          </button>
+          <p class="issue-result" id="repairMessage"></p>
+        </article>
+
+        <article class="panel execution-panel">
+          <div class="panel-header">
+            <div>
+              <span class="micro-label">Executable artifact</span>
+              <h3>Generated repair patch</h3>
+            </div>
+            <span class="policy-badge">Policy gated</span>
+          </div>
+          <pre class="code-block"><code id="patchCode"></code></pre>
+        </article>
+      </div>
+
+      <article class="panel repair-result hidden" id="repairResult">
+        <div class="panel-header">
+          <div>
+            <span class="micro-label">Post-repair verification</span>
+            <h3>Execution result</h3>
+          </div>
+          <span class="status-pill result-status" id="repairStatus">PASSED</span>
+        </div>
+        <div class="outcome-list">
+          <div><i>✓</i><span>Auto-repaired <strong id="outcomeRepaired">0</strong> records</span></div>
+          <div><i>!</i><span>Quarantined <strong id="outcomeQuarantined">0</strong> unsafe records</span></div>
+          <div><i>×</i><span>Blocked bad batch from downstream sync</span></div>
+          <div id="githubOutcome"><i>↗</i><span>GitHub issue ready for upstream producer</span></div>
+          <div><i>&lt;/&gt;</i><span>Generated validation patch</span></div>
+        </div>
+        <div class="execution-metrics">
+          <div><strong id="autoRepairedRecords">0</strong><span>Auto-repaired</span></div>
+          <div><strong id="releasedRecords">0</strong><span>Released</span></div>
+          <div><strong id="quarantinedRecords">0</strong><span>Quarantined</span></div>
+          <div><strong id="castValues">0</strong><span>Amounts cast</span></div>
+          <div><strong id="normalizedValues">0</strong><span>Currencies normalized</span></div>
+          <div><strong id="dedupedRecords">0</strong><span>Duplicates removed</span></div>
+          <div><strong id="remainingIssues">0</strong><span>Remaining issues</span></div>
+        </div>
+        <div class="batch-outputs">
+          <span>Released batch <code id="releasedBatch"></code></span>
+          <span>Quarantine batch <code id="quarantineBatch"></code></span>
+        </div>
+      </article>
+    </section>
+
+    <section class="jobs-section app-view" data-view="jobs">
+      <div class="section-heading">
+        <div>
+          <span class="section-number">03</span>
+          <h2>Render job operations</h2>
+        </div>
+        <button class="button button-secondary compact-button" id="refreshJobsButton">Refresh</button>
+      </div>
+      <div class="jobs-layout">
+        <article class="panel">
+          <div class="panel-header">
+            <div><span class="micro-label">Shared ClickHouse queue</span><h3>Recent jobs</h3></div>
+            <span class="count-badge" id="jobCount">0 jobs</span>
+          </div>
+          <div class="job-list" id="jobList">
+            <div class="empty-state">No jobs have been queued.</div>
+          </div>
+        </article>
+        <article class="panel job-inspector">
+          <div class="panel-header">
+            <div><span class="micro-label">Worker execution</span><h3>Job detail</h3></div>
+            <span class="job-status queued" id="jobDetailStatus">Select a job</span>
+          </div>
+          <dl id="jobDetail">
+            <div><dt>Service</dt><dd>pipelineguard-worker</dd></div>
+            <div><dt>Schedule</dt><dd>Every 30 minutes</dd></div>
+            <div><dt>Queue</dt><dd>ClickHouse shared state</dd></div>
+          </dl>
+          <pre class="job-result"><code id="jobResult">Select a job to inspect its input, result, and error details.</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="stack-section app-view" data-view="integrations">
+      <div class="section-heading">
+        <div>
+          <span class="section-number">04</span>
+          <h2>Reliability stack</h2>
+        </div>
+        <p>Every sponsor has a real job in the workflow.</p>
+      </div>
+      <div class="stack-grid" id="stackGrid">
+        <article class="stack-card" data-key="airbyte"><span class="stack-icon airbyte">A</span><div><strong>Airbyte</strong><small>Ingestion</small></div><i>Ready</i></article>
+        <article class="stack-card" data-key="clickhouse"><span class="stack-icon clickhouse">C</span><div><strong>ClickHouse</strong><small>Quality analytics</small></div><i>Ready</i></article>
+        <article class="stack-card" data-key="langfuse"><span class="stack-icon langfuse">L</span><div><strong>Langfuse</strong><small>Agent traces</small></div><i>Ready</i></article>
+        <article class="stack-card" data-key="composio"><span class="stack-icon composio">Co</span><div><strong>Composio</strong><small>Engineering action</small></div><i>Ready</i></article>
+        <article class="stack-card" data-key="render"><span class="stack-icon render">R</span><div><strong>Render</strong><small>Deployment</small></div><i>Ready</i></article>
+        <article class="stack-card" data-key="openui"><span class="stack-icon openui">UI</span><div><strong>OpenUI</strong><small>Design prompt ready</small></div><i>Prompt</i></article>
+      </div>
+    </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

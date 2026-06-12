@@ -1,0 +1,108 @@
+envVarGroups:
+  - name: pipelineguard-secrets
+    envVars:
+      - key: CLICKHOUSE_HOST
+        sync: false
+      - key: CLICKHOUSE_PORT
+        value: "8443"
+      - key: CLICKHOUSE_USER
+        value: default
+      - key: CLICKHOUSE_PASSWORD
+        sync: false
+      - key: CLICKHOUSE_DATABASE
+        value: default
+      - key: CLICKHOUSE_SECURE
+        value: "true"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-4-6
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      - key: COMPOSIO_API_KEY
+        sync: false
+      - key: COMPOSIO_USER_ID
+        value: pipelineguard-demo
+      - key: GITHUB_OWNER
+        sync: false
+      - key: GITHUB_REPO
+        sync: false
+      - key: AIRBYTE_API_TOKEN
+        sync: false
+      - key: AIRBYTE_CONNECTION_ID
+        sync: false
+
+services:
+  - type: web
+    name: pipelineguard-ui
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run streamlit_app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - key: PIPELINEGUARD_API_URL
+        value: ""
+      - key: PIPELINEGUARD_API_HOST
+        fromService:
+          type: web
+          name: pipelineguard-api
+          property: host
+      - key: PIPELINEGUARD_API_PORT
+        fromService:
+          type: web
+          name: pipelineguard-api
+          property: port
+      - fromGroup: pipelineguard-secrets
+
+  - type: web
+    name: pipelineguard-api
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - fromGroup: pipelineguard-secrets
+
+  - type: worker
+    name: pipelineguard-worker
+    runtime: python
+    plan: starter
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m app.worker
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - fromGroup: pipelineguard-secrets
+
+  - type: cron
+    name: pipelineguard-scheduled-scan
+    runtime: python
+    plan: starter
+    region: oregon
+    schedule: "*/30 * * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m app.cron
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - fromGroup: pipelineguard-secrets

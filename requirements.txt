@@ -1,0 +1,10 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.3
+httpx==0.28.1
+pydantic-settings==2.9.1
+clickhouse-connect==0.8.17
+langfuse==4.7.1
+composio==0.13.1
+pytest==8.4.0
+streamlit==1.58.0
+pandas==2.3.3
